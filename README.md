@@ -24,16 +24,23 @@ overlay.
 - `background.js` — a service worker. Clicking the toolbar icon toggles the
   debugger on/off for that tab: turning it on requests host permission for
   that tab's specific origin (`chrome.permissions.request`, prompting once
-  per origin), then injects
-  `node_modules/drupal-visual-debugger/dist/visual-debugger.min.css` and
-  `.../visual-debugger.global.min.js` via `chrome.scripting`, followed by
-  `content/init.js`. The on state is tracked per tab (`chrome.storage.session`,
-  keyed by tab ID + origin) and survives same-origin navigation — `chrome.tabs.onUpdated`
-  re-injects on every new document as long as the tab stays on that origin.
-  Navigating to a different origin, or closing the tab, clears the tracked
-  state (no auto-reinjection there — you'd click the icon again). Turning it
-  off calls the library's `destroy()` (see below) to remove everything from
-  the live page without a reload.
+  per origin), then injects, via `chrome.scripting`:
+  1. `node_modules/drupal-visual-debugger/dist/visual-debugger.min.css` (overlay styles);
+  2. `.../visual-debugger.fonts.css` (the overlay's icon font). This one is
+     fetched and its relative `url(fonts/...)` paths rewritten to absolute
+     `chrome-extension://` URLs before injection, since `insertCSS` would
+     otherwise resolve them against the debugged site and 404;
+  3. `.../visual-debugger.global.min.js`, followed by `content/init.js`.
+
+  The on state is tracked per tab (`chrome.storage.session`, keyed by tab
+  ID + origin), shown as an "ON" badge on the toolbar icon, and survives
+  same-origin navigation — `chrome.tabs.onUpdated` re-injects on every new
+  document as long as the tab stays on that origin. Navigating to a
+  different origin, or closing the tab, clears the tracked state (no
+  auto-reinjection there — you'd click the icon again). Because it's
+  session storage, everything starts off again after a browser restart.
+  Turning it off calls the library's `destroy()` (see below) to remove
+  everything from the live page without a reload.
 - `content/init.js` — calls `DrupalVisualDebugger.init()`, passing a small
   storage adapter that bridges the library's synchronous `get`/`set`
   interface to `chrome.storage.local` (values are pre-fetched before
@@ -49,8 +56,10 @@ Permissions: `activeTab` + `scripting` (inject into the tab you click),
 the on/off tracking above), and `optional_host_permissions` for `http(s)`
 origins — granted per-origin, at the moment you turn the debugger on for
 that tab, rather than declared upfront for every site. `web_accessible_resources`
-exposes the library's font files so the icon font the inspector panel uses
-can load when referenced from the injected CSS.
+exposes the library's `dist/fonts/` files so the overlay's icon font can
+load from the rewritten `chrome-extension://` URLs in the injected fonts
+CSS. The inspector panel doesn't need any of this: it renders inside a
+Shadow DOM with its own styles and fonts embedded in the JS bundle.
 
 ## The `drupal-visual-debugger` dependency
 
@@ -62,7 +71,7 @@ already-built, so nothing compiles here):
 
 ```json
 "dependencies": {
-  "drupal-visual-debugger": "https://github.com/mabho/drupal-visual-debugger/releases/download/1.2.4/drupal-visual-debugger-1.2.4.tgz"
+  "drupal-visual-debugger": "https://github.com/mabho/drupal-visual-debugger/releases/download/1.3.1/drupal-visual-debugger-1.3.1.tgz"
 }
 ```
 
@@ -101,6 +110,30 @@ step.
 4. Click "Load unpacked" and select this folder.
 5. Navigate to a Drupal page with Twig debugging enabled and click the
    extension's toolbar icon (grant the permission prompt for that site).
+
+## Releasing a new version
+
+From an up-to-date `main` with a clean working tree:
+
+```bash
+npm version patch   # or minor / major
+```
+
+This bumps `package.json`/`package-lock.json`, runs the `version` script
+(`scripts/sync-manifest-version.mjs` copies the new version into
+`manifest.json`'s `"version"` and stages it), commits, tags, and pushes
+(`postversion`). Tags carry npm's default `v` prefix (e.g. `v1.0.4`), unlike
+the library's un-prefixed tags.
+
+The tag push triggers [`.github/workflows/release.yml`](.github/workflows/release.yml),
+which runs `npm ci` and attaches a Chrome-Web-Store-ready zip
+(`drupal-visual-debugger-extension-<tag>.zip`, with `manifest.json` at its
+root) to a new GitHub Release. The zip holds only what the extension loads
+at runtime: `manifest.json`, `background.js`, `content/init.js`, the icons,
+`LICENSE`, and the library's `visual-debugger.min.css`,
+`visual-debugger.fonts.css`, `visual-debugger.global.min.js` and
+`dist/fonts/`. The workflow file must already be on `main` for a tag push
+to trigger it.
 
 ## License
 
