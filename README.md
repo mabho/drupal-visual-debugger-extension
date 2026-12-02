@@ -111,6 +111,36 @@ step.
 5. Navigate to a Drupal page with Twig debugging enabled and click the
    extension's toolbar icon (grant the permission prompt for that site).
 
+### Developing against a local library checkout
+
+To test library changes without cutting a release, keep the library cloned
+as a sibling folder (`../drupal-visual-debugger-library`, or set
+`VD_LIBRARY_DIR`) and run two watchers:
+
+```bash
+# in the library folder
+npm run watch
+
+# in this folder
+npm run dev            # or: npm run dev -- --once  (single copy, no watching)
+```
+
+`npm run dev` copies the library's `dist/` over
+`node_modules/drupal-visual-debugger/dist/`, then again after every
+rebuild. Then reload the debugged page: with the debugger toggled on,
+`background.js` re-injects the library on every same-origin load, so the
+page picks up the new build. You don't need to reload the extension in
+`chrome://extensions` for library changes; you do for changes to the
+extension's own `background.js` or `manifest.json`.
+
+Files are copied, not symlinked, because an unpacked extension can only
+load files from inside its own folder.
+
+The dev copy replaces the installed release until you run
+`npm run dev:restore` (an `npm ci`, which reinstalls the version pinned in
+`package-lock.json`). Release zips are unaffected either way: CI builds
+them from a clean `npm ci`.
+
 ## Releasing a new version
 
 From an up-to-date `main` with a clean working tree:

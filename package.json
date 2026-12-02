@@ -4,6 +4,8 @@
   "private": true,
   "description": "Chrome extension overlaying Drupal Twig theme-debug info and an inspector panel, powered by the drupal-visual-debugger library.",
   "scripts": {
+    "dev": "node scripts/dev-sync-library.mjs",
+    "dev:restore": "npm ci",
     "version": "node scripts/sync-manifest-version.mjs && git add manifest.json",
     "postversion": "git push && git push --tags"
   },
