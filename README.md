@@ -127,9 +127,16 @@ npm run dev            # or: npm run dev -- --once  (single copy, no watching)
 
 `npm run dev` copies the library's `dist/` over
 `node_modules/drupal-visual-debugger/dist/`, then again after every
-rebuild. Then reload the debugged page: with the debugger toggled on,
-`background.js` re-injects the library on every same-origin load, so the
-page picks up the new build. You don't need to reload the extension in
+rebuild, printing each build's compile time. Then reload the debugged
+page: with the debugger toggled on, `background.js` re-injects the library
+on every same-origin load, so the page picks up the new build.
+
+To confirm the page runs that build and not the installed release, look
+for the yellow `Dev build · v… · compiled <time>` strip at the top of the
+panel (and the matching console line). The library's `npm run watch`
+stamps it on every rebuild; a release build never shows it. If the sync
+output says `NOT a dev build`, the library was built with plain
+`npm run build`. You don't need to reload the extension in
 `chrome://extensions` for library changes; you do for changes to the
 extension's own `background.js` or `manifest.json`.
 

@@ -50,16 +50,22 @@ function copyTree(from, to) {
   }
 }
 
-function bannerVersion() {
+// Reads the copied bundle's banner: version, plus the compile time that
+// dev builds (`npm run watch` / `build:dev`) stamp there.
+function describeBuild() {
   const file = join(targetDist, 'visual-debugger.global.min.js');
-  const match = existsSync(file) && readFileSync(file, 'utf8').slice(0, 300).match(/v(\d+\.\d+\.\d+\S*)/);
-  return match ? match[1] : 'unknown';
+  const head = existsSync(file) ? readFileSync(file, 'utf8').slice(0, 400) : '';
+  const version = head.match(/ v(\d+\.\d+\.\d+\S*)/)?.[1] ?? 'unknown';
+  const compiled = head.match(/DEV BUILD, compiled (\S+)/)?.[1];
+  return compiled
+    ? `v${version}, dev build compiled ${new Date(compiled).toLocaleTimeString()}`
+    : `v${version}, NOT a dev build: no badge in the panel (use the library's npm run watch)`;
 }
 
 function sync() {
   try {
     copyTree(sourceDist, targetDist);
-    console.log(`[${new Date().toLocaleTimeString()}] Synced library dist (v${bannerVersion()}) from ${sourceDist}`);
+    console.log(`[${new Date().toLocaleTimeString()}] Synced library dist (${describeBuild()}) from ${sourceDist}`);
   } catch (error) {
     // The library may still be mid-write; the next change event retries.
     console.error('Sync failed:', error.message);
