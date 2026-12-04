@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/dev-sync-library.mjs",
     "dev:restore": "npm ci",
+    "package": "node scripts/package-extension.mjs",
     "version": "node scripts/sync-manifest-version.mjs && git add manifest.json",
     "postversion": "git push && git push --tags"
   },

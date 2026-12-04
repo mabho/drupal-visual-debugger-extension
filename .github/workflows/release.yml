@@ -1,13 +1,8 @@
 name: Release
 
-# Builds a Chrome-Web-Store-ready zip and attaches it to a GitHub Release:
-# manifest.json, background.js, content/init.js, icons/*.png, this repo's
-# own LICENSE (required to travel with the distributed copy under
-# GPL-2.0-or-later — see LICENSE's own contents), and only the specific
-# drupal-visual-debugger dist/ files manifest.json/background.js actually
-# reference (not that library's own src/, README, LICENSE, package.json,
-# or .map sourcemaps, and not any other node_modules package). Mirrors the
-# drupal-visual-debugger library's own
+# Builds a Chrome-Web-Store-ready zip with `npm run package` (see
+# scripts/package-extension.mjs for what goes in it) and attaches it to a
+# GitHub Release. Mirrors the drupal-visual-debugger library's own
 # .github/workflows/release.yml (same trigger, same npm-version-driven
 # flow), minus its npm-pack step — nothing here is meant to be installed
 # as an npm dependency by anyone else.
@@ -48,30 +43,10 @@ jobs:
         run: npm ci
 
       - name: Assemble extension package
-        env:
-          PACKAGE_NAME: drupal-visual-debugger-extension
-        run: |
-          set -euo pipefail
-          # No named subfolder inside $staging, deliberately: unlike the
-          # library's own release zip (a generic download, fine to wrap in
-          # a project-named folder), the Chrome Web Store requires
-          # manifest.json to sit at the zip's own root — a nested
-          # manifest.json gets the upload rejected.
-          staging="staging"
-          lib_dist="node_modules/drupal-visual-debugger/dist"
-
-          mkdir -p "$staging/content" "$staging/icons" "$staging/${lib_dist}/fonts"
-
-          cp manifest.json background.js LICENSE "$staging/"
-          cp content/init.js "$staging/content/"
-          cp icons/*.png "$staging/icons/"
-          cp "${lib_dist}/visual-debugger.min.css" \
-             "${lib_dist}/visual-debugger.fonts.css" \
-             "${lib_dist}/visual-debugger.global.min.js" \
-             "$staging/${lib_dist}/"
-          cp "${lib_dist}"/fonts/* "$staging/${lib_dist}/fonts/"
-
-          (cd "$staging" && zip -r "../${PACKAGE_NAME}-${GITHUB_REF_NAME}.zip" .)
+        # File list and checks live in scripts/package-extension.mjs, shared
+        # with `npm run package`. The zip has manifest.json at its root, as
+        # the Chrome Web Store requires.
+        run: npm run package -- --out "drupal-visual-debugger-extension-${GITHUB_REF_NAME}.zip"
 
       - name: Upload release asset
         env:

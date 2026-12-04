@@ -145,8 +145,8 @@ load files from inside its own folder.
 
 The dev copy replaces the installed release until you run
 `npm run dev:restore` (an `npm ci`, which reinstalls the version pinned in
-`package-lock.json`). Release zips are unaffected either way: CI builds
-them from a clean `npm ci`.
+`package-lock.json`). `npm run package` refuses to zip a dev build, and CI
+builds release zips from a clean `npm ci`.
 
 ## Releasing a new version
 
@@ -163,14 +163,37 @@ This bumps `package.json`/`package-lock.json`, runs the `version` script
 the library's un-prefixed tags.
 
 The tag push triggers [`.github/workflows/release.yml`](.github/workflows/release.yml),
-which runs `npm ci` and attaches a Chrome-Web-Store-ready zip
-(`drupal-visual-debugger-extension-<tag>.zip`, with `manifest.json` at its
-root) to a new GitHub Release. The zip holds only what the extension loads
-at runtime: `manifest.json`, `background.js`, `content/init.js`, the icons,
+which runs `npm ci` and `npm run package` (below), and attaches the zip
+(`drupal-visual-debugger-extension-<tag>.zip`) to a new GitHub Release.
+The workflow file must already be on `main` for a tag push to trigger it.
+
+## Packaging for the Chrome Web Store
+
+```bash
+npm ci            # reinstall the pinned library (drops any dev sync)
+npm run package   # -> release/drupal-visual-debugger-extension-<version>.zip
+```
+
+Upload that zip on the Chrome Web Store developer dashboard. It has
+`manifest.json` at its root and holds only what the extension loads at
+runtime: `manifest.json`, `background.js`, `content/init.js`, the icons,
 `LICENSE`, and the library's `visual-debugger.min.css`,
 `visual-debugger.fonts.css`, `visual-debugger.global.min.js` and
-`dist/fonts/`. The workflow file must already be on `main` for a tag push
-to trigger it.
+`dist/fonts/`. Sourcemaps, the library's `src/`, the README and the
+privacy policy page stay out. `release/` is gitignored.
+
+[`scripts/package-extension.mjs`](scripts/package-extension.mjs) refuses
+to package, with a message saying what to fix, when:
+
+- `node_modules` holds a dev build of the library (from `npm run dev`);
+- the installed library version differs from the one `package-lock.json`
+  pins;
+- `manifest.json`'s version differs from `package.json`'s;
+- `manifest.json` or `background.js` references a file the zip wouldn't
+  include.
+
+Pass `-- --out <path>` to write the zip elsewhere (CI uses this to name it
+after the tag).
 
 ## License
 
